@@ -85,3 +85,32 @@ jobs:
           fail-on: any
           summary: "false"
       - run: test "${{ steps.same.outputs.has-differences }}" = false
+      - name: A failing gate still reports its outputs
+        id: gate
+        continue-on-error: true
+        uses: ./
+        with:
+          before: examples/customers_2026-10.csv
+          after: examples/customers_2026-11.csv
+          key: customer_id
+          fail-on: removed
+          summary: "false"
+      - run: test "${{ steps.gate.outcome }}" = failure && test "${{ steps.gate.outputs.removed }}" = 1
+
+  action-comment:
+    # On pull requests from this repository, post the example diff as a comment (and update it on re-runs).
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./
+        with:
+          before: examples/customers_2026-10.csv
+          after: examples/customers_2026-11.csv
+          key: customer_id
+          title: Example diff from CI
+          comment: "true"
+          comment-id: ci-example

@@ -115,7 +115,14 @@ def register(
         try:
             con.register(f"{view}_obj", source)
         except Exception as e:  # duckdb raises several types here
-            raise SourceError(f"can't read a {type(source).__name__} object: {e}") from e
+            # Older DuckDB cannot scan non-contiguous pandas data (e.g. df.iloc[::-1]); a copy can be.
+            copy = getattr(source, "copy", None)
+            try:
+                if not callable(copy):
+                    raise
+                con.register(f"{view}_obj", copy())
+            except Exception:
+                raise SourceError(f"can't read a {type(source).__name__} object: {e}") from e
         con.execute(f"CREATE OR REPLACE TEMP VIEW {q(view)} AS SELECT * FROM {q(view + '_obj')}")
         return Loaded(label or type(source).__name__, "dataframe")
 

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.2.0 (2026-11-28)
+
+- `assert_same()` for tests: fails with a readable diff, takes every `compare` option and `fail_on`, and
+  raises `TablesDiffer` (an `AssertionError`) that carries the full result.
+- GitHub Action: `comment: true` posts the report on the pull request and updates the same comment on
+  later pushes. `comment-id` separates several reports; fork pull requests warn instead of failing. New
+  `exit-code` output, and the check now fails only after the summary and comment are written.
 - Published on PyPI: `pip install rowdelta`.
 
 ## 0.1.0 (2026-11-28)

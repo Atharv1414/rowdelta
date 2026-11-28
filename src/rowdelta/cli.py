@@ -17,6 +17,7 @@ from rowdelta import __version__
 from rowdelta.engine import DiffError, compare
 from rowdelta.model import DiffResult
 from rowdelta.report import html, markdown, terminal, to_json
+from rowdelta.rules import failed
 
 EPILOG = """\
 sources:
@@ -32,8 +33,6 @@ examples:
 
 exit codes: 0 no differences, 1 differences found, 2 error
 """
-
-FAIL_ON = {"any", "rows", "schema", "added", "removed", "changed", "none"}
 
 
 def parser() -> argparse.ArgumentParser:
@@ -96,25 +95,6 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--no-color", action="store_true", help="plain text output")
     p.add_argument("-V", "--version", action="version", version=f"rowdelta {__version__}")
     return p
-
-
-def failed(r: DiffResult, rule: str) -> bool:
-    parts = {x.strip() for x in rule.split(",") if x.strip()}
-    unknown = parts - FAIL_ON
-    if unknown:
-        raise DiffError(
-            f"--fail-on: unknown value(s) {', '.join(sorted(unknown))}; use {', '.join(sorted(FAIL_ON))}"
-        )
-    checks = {
-        "any": r.has_differences,
-        "rows": r.row_changes > 0,
-        "schema": r.schema.changed,
-        "added": r.added > 0,
-        "removed": r.removed > 0,
-        "changed": r.changed > 0,
-        "none": False,
-    }
-    return any(checks[x] for x in parts)
 
 
 EXTENSIONS = {".md": "markdown", ".markdown": "markdown", ".json": "json", ".html": "html", ".htm": "html"}
