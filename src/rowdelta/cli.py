@@ -6,6 +6,7 @@ Exit codes: 0 no differences, 1 differences found, 2 error (bad arguments, unrea
 from __future__ import annotations
 
 import argparse
+import contextlib
 import os
 import sys
 from pathlib import Path
@@ -139,7 +140,17 @@ def _write(result: DiffResult, fmt: str, path: str | None, title: str | None, co
         sys.stdout.write(text if text.endswith("\n") else text + "\n")
 
 
+def _utf8_streams() -> None:
+    """Windows pipes default to a legacy code page that cannot print → or ✓; switch them to UTF-8."""
+    for stream in (sys.stdout, sys.stderr):
+        enc = (getattr(stream, "encoding", None) or "").lower().replace("-", "")
+        if enc != "utf8" and hasattr(stream, "reconfigure") and not stream.isatty():
+            with contextlib.suppress(OSError, ValueError):
+                stream.reconfigure(encoding="utf-8")
+
+
 def main(argv: list[str] | None = None) -> int:
+    _utf8_streams()
     args = parser().parse_args(argv)
     err = Console(stderr=True, no_color=args.no_color or bool(os.environ.get("NO_COLOR")))
     labels = args.labels or (args.before, args.after)

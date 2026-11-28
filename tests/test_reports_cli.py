@@ -200,3 +200,16 @@ def test_cli_several_outputs_even_when_quiet(pair, tmp_path: Path, capsys):
     weird = tmp_path / "report.out"
     assert main([a, b, "-k", "id", "-f", "markdown", "-o", str(weird)]) == 1
     assert weird.read_text().startswith("### rowdelta")
+
+
+def test_legacy_code_page_pipes_are_switched_to_utf8(pair, monkeypatch):
+    import io
+    import sys
+
+    raw = io.BytesIO()
+    fake = io.TextIOWrapper(raw, encoding="cp1252")
+    monkeypatch.setattr(sys, "stdout", fake)
+    a, b = pair
+    assert main([a, b, "-k", "id", "--no-color"]) == 1
+    fake.flush()
+    assert "→".encode() in raw.getvalue()
