@@ -48,4 +48,5 @@ supported DuckDB (1.1). It also runs the GitHub Action against the example data.
 
 1. Update the version in `src/rowdelta/__init__.py` and the changelog.
 2. Tag `vX.Y.Z` and move the `v0` tag (used by the GitHub Action) to the same commit.
-3. Create a GitHub release from the tag.
+3. Create a GitHub release from the tag. The `publish` workflow then builds the package, checks that the
+   tag matches the version, and uploads it to PyPI through trusted publishing (no token is stored).

@@ -9,9 +9,9 @@ revision, and it runs on [DuckDB](https://duckdb.org), so ten million rows take 
 [![ci](https://github.com/Atharv1414/rowdelta/actions/workflows/ci.yml/badge.svg)](https://github.com/Atharv1414/rowdelta/actions/workflows/ci.yml)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![DuckDB](https://img.shields.io/badge/engine-DuckDB-FFF000?logo=duckdb&logoColor=black)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://github.com/Atharv1414/rowdelta/blob/main/LICENSE)
 
-![rowdelta comparing two customer exports: 2 added, 1 removed and 3 changed rows, a new column, and the before and after values](docs/terminal.svg)
+![rowdelta comparing two customer exports: 2 added, 1 removed and 3 changed rows, a new column, and the before and after values](https://raw.githubusercontent.com/Atharv1414/rowdelta/main/docs/terminal.svg)
 
 ```bash
 rowdelta customers_2026-10.csv customers_2026-11.csv --key customer_id
@@ -185,7 +185,7 @@ def test_refactor_keeps_output_identical(old_model, new_model):
 
 ## Performance
 
-Measured with [`benchmarks/bench.py`](benchmarks/bench.py) on a MacBook Air (Apple M2, 8 GB RAM), DuckDB
+Measured with [`benchmarks/bench.py`](https://github.com/Atharv1414/rowdelta/blob/main/benchmarks/bench.py) on a MacBook Air (Apple M2, 8 GB RAM), DuckDB
 2.0.1, Python 3.13. Table B is table A with 1% of rows changed, 0.5% removed and 0.5% added; 8 columns of
 mixed types. Times include reading both files and computing counts, per-column totals and samples.
 
@@ -206,7 +206,7 @@ Run `python benchmarks/bench.py` to measure on your machine.
    one NULL-safe "differs" flag per compared column that applies the tolerance and text options.
 4. Totals and per-column counts come from that one table; samples and `--export` join back for values.
 
-The engine is about 600 lines in [`src/rowdelta/engine.py`](src/rowdelta/engine.py). Tests compare it
+The engine is about 600 lines in [`src/rowdelta/engine.py`](https://github.com/Atharv1414/rowdelta/blob/main/src/rowdelta/engine.py). Tests compare it
 against a plain-Python reference diff on hundreds of random tables on every run, using
 [Hypothesis](https://hypothesis.readthedocs.io).
 
@@ -229,7 +229,7 @@ and a report you can paste into a pull request.
 
 ## Contributing
 
-Issues and pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). Good first areas: more
+Issues and pull requests are welcome; see [CONTRIBUTING.md](https://github.com/Atharv1414/rowdelta/blob/main/CONTRIBUTING.md). Good first areas: more
 sources (Excel, Postgres through DuckDB extensions), report polish, and Windows testing.
 
 ## License
