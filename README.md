@@ -6,6 +6,7 @@ rowdelta matches rows by key and tells you which rows were added, removed and ch
 changed in each one. It reads CSV, Parquet, JSON, SQLite, DuckDB, pandas and Arrow, or a file at a git
 revision, and it runs on [DuckDB](https://duckdb.org), so ten million rows take seconds.
 
+[![PyPI](https://img.shields.io/pypi/v/rowdelta?color=2337f0)](https://pypi.org/project/rowdelta/)
 [![ci](https://github.com/Atharv1414/rowdelta/actions/workflows/ci.yml/badge.svg)](https://github.com/Atharv1414/rowdelta/actions/workflows/ci.yml)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![DuckDB](https://img.shields.io/badge/engine-DuckDB-FFF000?logo=duckdb&logoColor=black)
@@ -37,11 +38,11 @@ rowdelta is that script done properly, once:
 ## Install
 
 ```bash
-pipx install git+https://github.com/Atharv1414/rowdelta
+pipx install rowdelta
 ```
 
-or `pip install git+https://github.com/Atharv1414/rowdelta`. It needs Python 3.10 or newer and installs
-two dependencies: `duckdb` and `rich`.
+or `pip install rowdelta`. It needs Python 3.10 or newer and installs two dependencies: `duckdb` and
+`rich`.
 
 ## Quick start
 
@@ -218,7 +219,6 @@ against a plain-Python reference diff on hundreds of random tables on every run,
   Parquet first (or use DuckDB's database extensions with the Python API).
 - Excel files are not read directly; save as CSV.
 - Floats compare exactly unless you give `--atol` or `--rtol`.
-- Not on PyPI yet; install from GitHub as shown above.
 
 ## Related tools
 
