@@ -115,22 +115,23 @@ jobs:
         with:
           fetch-depth: 0 # so the base branch is available to compare against
 
-      - id: diff
-        uses: Atharv1414/rowdelta@v0
+      - uses: Atharv1414/rowdelta@v0
         with:
           before: origin/${{ github.base_ref }}:data/customers.csv
           after: data/customers.csv
           key: customer_id
           args: --ignore updated_at
+          comment: true # post the diff on the pull request; later pushes update the same comment
           # fail-on: removed   # make the check fail if any rows were removed
-
-      - uses: marocchino/sticky-pull-request-comment@v2
-        with:
-          path: ${{ steps.diff.outputs.report }}
 ```
 
+With `comment: true` the Action posts one comment per table and edits it on every push, so the pull
+request never fills up with old reports. Diffing several tables in one workflow? Give each step its own
+`comment-id`. Pull requests from forks get a read-only token, so there the Action warns and carries on
+instead of failing.
+
 The report also goes to the job summary. Outputs: `has-differences`, `added`, `removed`, `changed`,
-`report` (Markdown file) and `json` (JSON file). Set `fail-on` to `any`, `rows`, `schema`, `added`,
+`report` (Markdown file), `json` (JSON file) and `exit-code`. Set `fail-on` to `any`, `rows`, `schema`, `added`,
 `removed` or `changed` to turn the step into a gate; it defaults to `none`, which only reports.
 
 Without the Action, any CI system can use the exit code:
@@ -155,13 +156,48 @@ with rowdelta.compare("old.parquet", "new.parquet", key=["order_id", "line"], at
     report = diff.result.to_dict()  # plain data, safe to keep after the connection closes
 ```
 
-`compare` also accepts pandas or polars DataFrames and Arrow tables. Useful in tests:
+`compare` also accepts pandas or polars DataFrames and Arrow tables.
+
+## In tests: `assert_same`
+
+`assert_same` fails a test with the same readable diff you see in the terminal, instead of
+"DataFrames are not equal":
 
 ```python
-def test_refactor_keeps_output_identical(old_model, new_model):
-    with rowdelta.compare(old_model, new_model, key="id", atol=1e-9) as diff:
-        assert not diff.has_differences, diff.column_changes
+from rowdelta import assert_same
+
+
+def test_refactor_keeps_the_output(old_orders, new_orders):
+    assert_same(old_orders, new_orders, key="order_id", atol=1e-9, ignore="loaded_at")
 ```
+
+```text
+AssertionError: tables differ
+
+rowdelta expected → actual
+key order_id   rows 3 → 3   columns compared 1   0.01s
+
+rows          count   share
+───────────────────────────
++ added           0    0.0%
+− removed         0    0.0%
+~ changed         1   33.3%
+= unchanged       2   66.7%
+
+CHANGED COLUMNS
+  price  1  ████████████████████████  100.0%
+
+CHANGED ROWS (1 OF 1)
+  key          column   before   after
+  ────────────────────────────────────
+  order_id=2   price    20.0     21.0
+
+✗ Differences in 1 row.
+```
+
+It takes every `compare` option, plus `fail_on` to choose what counts (for example
+`fail_on="removed,changed"` allows new rows). It works with pytest, unittest or plain `assert` code, and
+the raised `TablesDiffer` error carries the full result as `.result`.
 
 ## Options
 

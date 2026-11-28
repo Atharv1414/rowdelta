@@ -32,6 +32,18 @@ inputs:
     description: Add the report to the job summary.
     required: false
     default: "true"
+  comment:
+    description: "Post the report as a pull request comment, and update that same comment on later pushes. Needs `pull-requests: write`."
+    required: false
+    default: "false"
+  comment-id:
+    description: Name that keeps this report's comment separate when one workflow diffs several tables. Defaults to the `after` path.
+    required: false
+    default: ""
+  github-token:
+    description: "Token used to comment. The default workflow token works when the job has `pull-requests: write`."
+    required: false
+    default: ${{ github.token }}
   python-version:
     description: Python version to run rowdelta with.
     required: false
@@ -56,6 +68,9 @@ outputs:
   json:
     description: Path to the JSON report.
     value: ${{ steps.diff.outputs.json }}
+  exit-code:
+    description: "rowdelta's exit code: 0 no failing differences, 1 differences matched fail-on."
+    value: ${{ steps.diff.outputs.exit-code }}
 
 runs:
   using: composite
@@ -106,8 +121,23 @@ runs:
         PY
         echo "report=$md" >> "$GITHUB_OUTPUT"
         echo "json=$js" >> "$GITHUB_OUTPUT"
+        echo "exit-code=$code" >> "$GITHUB_OUTPUT"
         if [ "$RD_SUMMARY" = "true" ]; then cat "$md" >> "$GITHUB_STEP_SUMMARY"; fi
-        if [ "$code" -eq 1 ]; then
-          echo "::error title=rowdelta::differences found (fail-on: $RD_FAIL_ON)"
-          exit 1
-        fi
+
+    - name: Comment on the pull request
+      if: inputs.comment == 'true'
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        RD_MARKER: ${{ inputs.comment-id || inputs.after }}
+        RD_REPORT: ${{ steps.diff.outputs.report }}
+      run: python -m rowdelta.github "$RD_REPORT" --marker "$RD_MARKER"
+
+    - name: Check the result
+      if: steps.diff.outputs.exit-code == '1'
+      shell: bash
+      env:
+        RD_FAIL_ON: ${{ inputs.fail-on }}
+      run: |
+        echo "::error title=rowdelta::differences found (fail-on: $RD_FAIL_ON)"
+        exit 1
