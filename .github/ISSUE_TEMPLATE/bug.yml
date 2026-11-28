@@ -1,0 +1,22 @@
+name: Bug report
+description: rowdelta gave a wrong answer, crashed, or showed a confusing message
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: The command you ran and what you expected instead.
+      placeholder: rowdelta a.csv b.csv --key id
+    validations: { required: true }
+  - type: textarea
+    id: example
+    attributes:
+      label: A small example
+      description: Two tiny tables that show the problem (paste the CSV text). Please remove anything private.
+  - type: input
+    id: version
+    attributes:
+      label: Versions
+      description: Output of `rowdelta --version` and `python -c "import duckdb; print(duckdb.__version__)"`, and your OS.
+    validations: { required: true }

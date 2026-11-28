@@ -1,0 +1,87 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: mypy src
+
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        python: ["3.10", "3.11", "3.12", "3.13"]
+        include:
+          - { os: macos-latest, python: "3.13" }
+          - { os: windows-latest, python: "3.13" }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "${{ matrix.python }}", cache: pip }
+      - run: pip install -e ".[dev]"
+      - run: pytest --cov --cov-report=term-missing
+      - name: Smoke-test the command
+        run: rowdelta examples/customers_2026-10.csv examples/customers_2026-11.csv --key customer_id --fail-on none
+
+  oldest-duckdb:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.10", cache: pip }
+      - run: pip install -e ".[dev]" "duckdb==1.1.*" "rich==13.7.*" "pandas<3"
+      - run: pytest
+
+  action:
+    # Runs the GitHub Action from this repository against the example data.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - id: diff
+        uses: ./
+        with:
+          before: examples/customers_2026-10.csv
+          after: examples/customers_2026-11.csv
+          key: customer_id
+          title: Example customer data
+      - name: Check the outputs
+        env:
+          HAS: ${{ steps.diff.outputs.has-differences }}
+          ADDED: ${{ steps.diff.outputs.added }}
+          REMOVED: ${{ steps.diff.outputs.removed }}
+          CHANGED: ${{ steps.diff.outputs.changed }}
+          REPORT: ${{ steps.diff.outputs.report }}
+        run: |
+          test "$HAS" = true
+          test "$ADDED" = 2 && test "$REMOVED" = 1 && test "$CHANGED" = 3
+          grep -q "Example customer data: differences found" "$REPORT"
+      - id: same
+        uses: ./
+        with:
+          before: HEAD:examples/customers_2026-10.csv
+          after: examples/customers_2026-10.csv
+          key: customer_id
+          fail-on: any
+          summary: "false"
+      - run: test "${{ steps.same.outputs.has-differences }}" = false

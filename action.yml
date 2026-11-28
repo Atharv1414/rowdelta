@@ -1,0 +1,113 @@
+name: rowdelta table diff
+description: Diff two tables (CSV, Parquet, JSON, SQLite or a file at a git revision) by key and report added, removed and changed rows.
+author: Atharv Patil
+branding:
+  icon: columns
+  color: blue
+
+inputs:
+  before:
+    description: The old table. A path, db.sqlite::table, or REV:path such as origin/main:data/users.csv.
+    required: true
+  after:
+    description: The new table.
+    required: true
+  key:
+    description: Column(s) that identify a row, comma-separated. Leave empty and add --keyless to args to compare whole rows.
+    required: false
+    default: ""
+  args:
+    description: "Extra rowdelta options, for example: --ignore updated_at --atol 0.01. Split on spaces."
+    required: false
+    default: ""
+  fail-on:
+    description: "Fail the step when these differ: any, rows, schema, added, removed, changed or none (default: none)."
+    required: false
+    default: none
+  title:
+    description: Heading for the report.
+    required: false
+    default: ""
+  summary:
+    description: Add the report to the job summary.
+    required: false
+    default: "true"
+  python-version:
+    description: Python version to run rowdelta with.
+    required: false
+    default: "3.12"
+
+outputs:
+  has-differences:
+    description: "'true' if any rows or the schema differ."
+    value: ${{ steps.diff.outputs.has-differences }}
+  added:
+    description: Number of added rows.
+    value: ${{ steps.diff.outputs.added }}
+  removed:
+    description: Number of removed rows.
+    value: ${{ steps.diff.outputs.removed }}
+  changed:
+    description: Number of changed rows.
+    value: ${{ steps.diff.outputs.changed }}
+  report:
+    description: Path to the Markdown report, ready to post as a pull request comment.
+    value: ${{ steps.diff.outputs.report }}
+  json:
+    description: Path to the JSON report.
+    value: ${{ steps.diff.outputs.json }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install rowdelta
+      shell: bash
+      run: python -m pip install --quiet --disable-pip-version-check "$GITHUB_ACTION_PATH"
+
+    - name: Diff
+      id: diff
+      shell: bash
+      # Inputs arrive as environment variables, never pasted into the script, so they cannot inject commands.
+      env:
+        RD_BEFORE: ${{ inputs.before }}
+        RD_AFTER: ${{ inputs.after }}
+        RD_KEY: ${{ inputs.key }}
+        RD_ARGS: ${{ inputs.args }}
+        RD_FAIL_ON: ${{ inputs.fail-on }}
+        RD_TITLE: ${{ inputs.title }}
+        RD_SUMMARY: ${{ inputs.summary }}
+      run: |
+        md="$RUNNER_TEMP/rowdelta-report.md"
+        js="$RUNNER_TEMP/rowdelta-report.json"
+        cmd=(rowdelta "$RD_BEFORE" "$RD_AFTER" --fail-on "$RD_FAIL_ON" -o "$md" -o "$js" --no-color)
+        if [ -n "$RD_KEY" ]; then cmd+=(--key "$RD_KEY"); fi
+        if [ -n "$RD_TITLE" ]; then cmd+=(--title "$RD_TITLE"); fi
+        if [ -n "$RD_ARGS" ]; then read -r -a extra <<< "$RD_ARGS"; cmd+=("${extra[@]}"); fi
+
+        set +e
+        "${cmd[@]}"
+        code=$?
+        set -e
+        if [ "$code" -eq 2 ]; then
+          echo "::error title=rowdelta::the comparison could not run; see the log above"
+          exit 2
+        fi
+
+        python - "$js" >> "$GITHUB_OUTPUT" <<'PY'
+        import json, sys
+        d = json.load(open(sys.argv[1]))
+        print(f"has-differences={str(d['has_differences']).lower()}")
+        for k in ("added", "removed", "changed"):
+            print(f"{k}={d['summary'][k]}")
+        PY
+        echo "report=$md" >> "$GITHUB_OUTPUT"
+        echo "json=$js" >> "$GITHUB_OUTPUT"
+        if [ "$RD_SUMMARY" = "true" ]; then cat "$md" >> "$GITHUB_STEP_SUMMARY"; fi
+        if [ "$code" -eq 1 ]; then
+          echo "::error title=rowdelta::differences found (fail-on: $RD_FAIL_ON)"
+          exit 1
+        fi

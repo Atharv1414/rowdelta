@@ -1,0 +1,12 @@
+customer_id,name,email,city,plan,monthly_fee,signed_up,referrer
+1001,Amara Okafor,amara@example.com,Leeds,pro,29.00,2024-02-11,
+1002,Ben Carter,ben@carter.dev,York,basic,9.00,2024-03-02,
+1003,Chloe Martin,chloe@example.com,Bristol,team,79.00,2024-03-19,
+1004,Dev Shah,dev.shah@example.com,Leicester,team,79.00,2024-05-07,
+1006,Finn O'Brien,finn@example.com,Belfast,pro,29.00,2024-08-30,
+1007,Grace Liu,grace.liu@example.com,Manchester,team,79.00,2024-09-14,
+1008,Hassan Ali,hassan@example.com,Birmingham,basic,9.00,2025-01-05,
+1009,Isla Reid,isla@example.com,Edinburgh,pro,29.00,2025-02-17,
+1010,Jack Evans,jack@example.com,Swansea,basic,9.00,2025-04-01,
+1011,Kofi Mensah,kofi@example.com,London,pro,29.00,2026-11-03,1001
+1012,Lena Novak,lena@example.com,Nottingham,basic,9.00,2026-11-09,

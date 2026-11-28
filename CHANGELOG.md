@@ -1,0 +1,21 @@
+# Changelog
+
+## Unreleased
+
+## 0.1.0 (2026-11-28)
+
+First release.
+
+- Keyed diff of two tables: added, removed, changed and unchanged rows, per-column change counts, and
+  example rows with before and after values.
+- Sources: CSV/TSV (also gzip and zstd), Parquet files and globs, JSON and JSON Lines, SQLite and DuckDB
+  tables, files at a git revision (`REV:path`), and pandas, polars or Arrow data in Python.
+- Composite keys; keys that are text on one side and numbers on the other.
+- NULL-safe comparison, numeric tolerance (`--atol`, `--rtol`), `--trim`, `--ignore-case`, `--ignore`,
+  `--columns` and `--where`.
+- Schema diff: added and removed columns and type changes (width-only changes are ignored).
+- Duplicate and empty keys are counted, reported and left out rather than mismatched.
+- Keyless multiset mode.
+- Reports for the terminal, Markdown, JSON and HTML; `--export` of every changed row to Parquet, CSV or JSON.
+- Exit codes and `--fail-on` for CI, and a composite GitHub Action.
+- Key suggestions when no key is given.
